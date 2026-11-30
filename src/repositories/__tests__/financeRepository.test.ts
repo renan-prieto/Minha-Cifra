@@ -379,11 +379,23 @@ describe("financeRepository", () => {
       );
     });
 
-    it("exclui uma tag existente", async () => {
+    it("exclui a tag e os lançamentos vinculados", async () => {
       const db = createDb();
       db.runAsync.mockResolvedValue(1);
 
       await deleteFinanceTag(asDatabase(db), "user-1", "lost", "Lazer");
+
+      expect(db.withTransactionAsync).toHaveBeenCalledTimes(1);
+
+      const itemsCall = db.runAsync.mock.calls[0];
+      expect(sqlOf(itemsCall)).toContain("DELETE FROM gastos");
+      expect(sqlOf(itemsCall)).toContain("FROM tag");
+      expect(itemsCall.slice(1)).toEqual([
+        "user-1",
+        "Lazer",
+        "gasto",
+        "user-1",
+      ]);
 
       expect(db.runAsync).toHaveBeenCalledWith(
         expect.stringContaining("DELETE FROM tag"),

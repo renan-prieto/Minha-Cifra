@@ -273,17 +273,38 @@ export async function deleteFinanceTag(
   type: FinanceType,
   tagName: string,
 ) {
-  // A FK usa ON DELETE SET NULL: os lançamentos continuam salvos, apenas
-  // ficam sem categoria. Apagar os itens junto com a tag causava perda de dados.
-  await db.runAsync(
-    `
-      DELETE FROM tag
-      WHERE tag_nome = ? AND tag_tipo = ? AND user_id = ?
-    `,
-    tagName,
-    typeToTagType[type],
-    userId,
-  );
+  const tagType = typeToTagType[type];
+  const table =
+    type === "earn" ? "renda" : type === "lost" ? "gastos" : "investimentos";
+
+  // Remove primeiro os lançamentos vinculados à tag. A tag precisa sair
+  // junto com eles para não continuar aparecendo na carteira após a exclusão.
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `
+        DELETE FROM ${table}
+        WHERE user_id = ? AND tag_id IN (
+          SELECT tag_id
+          FROM tag
+          WHERE tag_nome = ? AND tag_tipo = ? AND user_id = ?
+        )
+      `,
+      userId,
+      tagName,
+      tagType,
+      userId,
+    );
+
+    await db.runAsync(
+      `
+        DELETE FROM tag
+        WHERE tag_nome = ? AND tag_tipo = ? AND user_id = ?
+      `,
+      tagName,
+      tagType,
+      userId,
+    );
+  });
 }
 
 /**

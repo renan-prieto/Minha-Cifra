@@ -301,7 +301,7 @@ describe("FinanceContext", () => {
       expect(updateFinanceTag).not.toHaveBeenCalled();
     });
 
-    it("exclui a tag e limpa a categoria dos lançamentos", async () => {
+    it("exclui a tag e remove os lançamentos vinculados", async () => {
       const { result } = renderFinance();
       await waitForLoaded(result);
 
@@ -316,7 +316,9 @@ describe("FinanceContext", () => {
         "Mercado",
       );
       expect(result.current.tagsLost).toEqual(["Casa"]);
-      expect(result.current.itemsLost[0].tag).toBe("");
+      expect(result.current.itemsLost).toHaveLength(1);
+      expect(result.current.itemsLost[0].tag).toBe("Casa");
+      expect(result.current.walletItemsLost).toEqual([]);
     });
 
     it("exclui tags de ganho e investimento", async () => {
@@ -330,8 +332,8 @@ describe("FinanceContext", () => {
 
       expect(result.current.tagsEarn).toEqual([]);
       expect(result.current.tagsInvestments).toEqual([]);
-      expect(result.current.itemsEarn.every((item) => item.tag === "")).toBe(true);
-      expect(result.current.itemsInvestments[0].tag).toBe("");
+      expect(result.current.itemsEarn).toEqual([]);
+      expect(result.current.itemsInvestments).toEqual([]);
     });
   });
 

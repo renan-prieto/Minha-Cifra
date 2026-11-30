@@ -238,7 +238,7 @@ export default function TagsView() {
                   { color: isDark ? "#CCCCCC" : "#555555" },
                 ]}
               >
-                Os lançamentos continuam salvos e ficarão sem categoria.
+                Os lançamentos vinculados a esta tag também serão excluídos.
               </Text>
             )}
             <View style={styles.modalButtons}>

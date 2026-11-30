@@ -320,12 +320,10 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
 
     await deleteFinanceTag(db, userId, type, tagName);
 
-    // Os lançamentos permanecem no banco (a FK define tag_id = NULL);
-    // no estado local eles passam a aparecer como "Geral".
+    // A tag e os lançamentos vinculados a ela foram removidos do banco.
+    // Refletimos isso no estado local para a carteira atualizar na hora.
     const removeTagFromItems = (items: ItemFinance[]) =>
-      items.map((item) =>
-        item.tag === tagName ? { ...item, tag: "" } : item,
-      );
+      items.filter((item) => item.tag !== tagName);
 
     if (type === "earn") {
       setTagsEarn((prev) => prev.filter((tag) => tag !== tagName));
