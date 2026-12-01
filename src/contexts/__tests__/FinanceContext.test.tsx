@@ -5,13 +5,13 @@ import { MONTH_NAMES } from "@/src/constants/months";
 import { FinanceProvider, useFinance } from "@/src/contexts/FinanceContext";
 import { useUser } from "@/src/contexts/UserContext";
 import {
-  claimLegacyFinanceData,
-  deleteFinanceTag,
-  getFinanceItems,
-  getFinanceTags,
-  insertFinanceItem,
-  insertFinanceTag,
-  updateFinanceTag,
+    claimLegacyFinanceData,
+    deleteFinanceTag,
+    getFinanceItems,
+    getFinanceTags,
+    insertFinanceItem,
+    insertFinanceTag,
+    updateFinanceTag,
 } from "@/src/repositories/financeRepository";
 
 jest.mock("expo-sqlite", () => ({
@@ -367,6 +367,27 @@ describe("FinanceContext", () => {
       );
       expect(result.current.itemsEarn).toHaveLength(3);
       expect(result.current.totalEarn).toBe(5500);
+    });
+
+    it("calcula corretamente o período de meses futuros", async () => {
+      mockInsert();
+      const { result } = renderFinance();
+      await waitForLoaded(result);
+
+      await act(async () => {
+        await result.current.addEarn({ title: "Freela", value: 500, tag: "Extra" }, 1);
+      });
+
+      const expectedDate = new Date(currentYear, new Date().getMonth() + 1, 1);
+      expect(insertFinanceItem).toHaveBeenCalledWith(
+        db,
+        "user-1",
+        "earn",
+        expect.objectContaining({
+          year: expectedDate.getFullYear(),
+          month: MONTH_NAMES[expectedDate.getMonth()],
+        }),
+      );
     });
 
     it("adiciona um investimento", async () => {

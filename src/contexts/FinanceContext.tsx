@@ -1,34 +1,36 @@
 import { useSQLiteContext } from "expo-sqlite";
 import React, {
-  createContext,
-  ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
+    createContext,
+    ReactNode,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useState,
 } from "react";
 import { AppState } from "react-native";
 
 import { MONTH_NAMES } from "@/src/constants/months";
-import type {
-  FinanceType,
-  ItemFinance,
-  NewItemFinance,
-} from "@/src/models/Finance";
 import { useUser } from "@/src/contexts/UserContext";
+import type {
+    FinanceType,
+    ItemFinance,
+    NewItemFinance,
+} from "@/src/models/Finance";
 import {
-  claimLegacyFinanceData,
-  deleteFinanceTag,
-  getFinanceItems,
-  getFinanceTags,
-  insertFinanceItem,
-  insertFinanceTag,
-  updateFinanceTag,
+    claimLegacyFinanceData,
+    deleteFinanceTag,
+    getFinanceItems,
+    getFinanceTags,
+    insertFinanceItem,
+    insertFinanceTag,
+    updateFinanceTag,
 } from "@/src/repositories/financeRepository";
 
-function getCurrentDate() {
+function getCurrentDate(monthOffset = 0) {
   const date = new Date();
+  date.setDate(1);
+  date.setMonth(date.getMonth() + monthOffset);
 
   return {
     year: date.getFullYear(),
@@ -69,9 +71,9 @@ interface FinanceContextData {
   ) => Promise<void>;
   deleteTag: (type: FinanceType, tagName: string) => Promise<void>;
 
-  addEarn: (item: NewItemFinance) => Promise<void>;
-  addInvestments: (item: NewItemFinance) => Promise<void>;
-  addLost: (item: NewItemFinance) => Promise<void>;
+  addEarn: (item: NewItemFinance, monthOffset?: number) => Promise<void>;
+  addInvestments: (item: NewItemFinance, monthOffset?: number) => Promise<void>;
+  addLost: (item: NewItemFinance, monthOffset?: number) => Promise<void>;
 }
 
 const FinanceContext = createContext<FinanceContextData>(
@@ -234,10 +236,10 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     });
   }, [db, userId]);
 
-  const addEarn = useCallback(async (newItem: NewItemFinance) => {
+  const addEarn = useCallback(async (newItem: NewItemFinance, monthOffset = 0) => {
     if (!userId) return;
 
-    const { year, month } = getCurrentDate();
+    const { year, month } = getCurrentDate(monthOffset);
 
     const itemWithId: ItemFinance = {
       ...newItem,
@@ -250,10 +252,10 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     setItemsEarn((prev) => [...prev, savedItem]);
   }, [db, userId]);
 
-  const addInvestments = useCallback(async (newItem: NewItemFinance) => {
+  const addInvestments = useCallback(async (newItem: NewItemFinance, monthOffset = 0) => {
     if (!userId) return;
 
-    const { year, month } = getCurrentDate();
+    const { year, month } = getCurrentDate(monthOffset);
 
     const itemWithId: ItemFinance = {
       ...newItem,
@@ -266,10 +268,10 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     setItemsInvestments((prev) => [...prev, savedItem]);
   }, [db, userId]);
 
-  const addLost = useCallback(async (newItem: NewItemFinance) => {
+  const addLost = useCallback(async (newItem: NewItemFinance, monthOffset = 0) => {
     if (!userId) return;
 
-    const { year, month } = getCurrentDate();
+    const { year, month } = getCurrentDate(monthOffset);
 
     const itemWithId: ItemFinance = {
       ...newItem,

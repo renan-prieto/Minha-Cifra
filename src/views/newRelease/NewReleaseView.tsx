@@ -18,6 +18,7 @@ export default function NewReleaseView() {
     type,
     title,
     value,
+    months,
     selectedTag,
     rate,
     isModalVisible,
@@ -25,6 +26,7 @@ export default function NewReleaseView() {
     cardTitle,
     setTitle,
     setValue,
+    setMonths,
     setSelectedTag,
     setRate,
     openAddTagModal,
@@ -51,10 +53,12 @@ export default function NewReleaseView() {
             type={type}
             title={title}
             value={value}
+            months={months}
             selectedTag={selectedTag}
             currentTags={currentTags}
             onChangeTitle={setTitle}
             onChangeValue={setValue}
+            onChangeMonths={setMonths}
             rate={rate}
             onChangeRate={setRate}
             onSelectTag={setSelectedTag}

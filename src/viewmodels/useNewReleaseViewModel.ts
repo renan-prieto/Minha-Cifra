@@ -35,6 +35,7 @@ export function useNewReleaseViewModel() {
   const [type, setType] = useState<ReleaseType>("lost");
   const [title, setTitle] = useState("");
   const [value, setValue] = useState("");
+  const [months, setMonths] = useState("1");
   const [selectedTag, setSelectedTag] = useState("");
   const [rate, setRate] = useState("");
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -51,6 +52,7 @@ export function useNewReleaseViewModel() {
     setSelectedTag("");
     setTitle("");
     setValue("");
+    setMonths("1");
     setRate("");
   }, []);
 
@@ -64,6 +66,12 @@ export function useNewReleaseViewModel() {
 
     if (isNaN(numericValue) || numericValue <= 0) {
       Alert.alert("Atenção", "Informe um valor válido.");
+      return;
+    }
+
+    const numericMonths = Number(months);
+    if (!Number.isInteger(numericMonths) || numericMonths < 1 || numericMonths > 120) {
+      Alert.alert("Atenção", "Informe uma quantidade de meses entre 1 e 120.");
       return;
     }
 
@@ -95,11 +103,20 @@ export function useNewReleaseViewModel() {
       }
 
       item.rate = numericRate;
-      await addInvestments(item);
+      for (let monthOffset = 0; monthOffset < numericMonths; monthOffset += 1) {
+        if (monthOffset === 0) await addInvestments(item);
+        else await addInvestments(item, monthOffset);
+      }
     } else if (type === "earn") {
-      await addEarn(item);
+      for (let monthOffset = 0; monthOffset < numericMonths; monthOffset += 1) {
+        if (monthOffset === 0) await addEarn(item);
+        else await addEarn(item, monthOffset);
+      }
     } else {
-      await addLost(item);
+      for (let monthOffset = 0; monthOffset < numericMonths; monthOffset += 1) {
+        if (monthOffset === 0) await addLost(item);
+        else await addLost(item, monthOffset);
+      }
     }
 
     resetForm();
@@ -114,6 +131,7 @@ export function useNewReleaseViewModel() {
     addEarn,
     addInvestments,
     addLost,
+    months,
     rate,
     resetForm,
     router,
@@ -162,6 +180,7 @@ export function useNewReleaseViewModel() {
     type,
     title,
     value,
+    months,
     selectedTag,
     rate,
     isModalVisible,
@@ -169,6 +188,7 @@ export function useNewReleaseViewModel() {
     cardTitle,
     setTitle,
     setValue,
+    setMonths,
     setSelectedTag,
     setRate,
     openAddTagModal: useCallback(() => setIsModalVisible(true), []),

@@ -32,6 +32,7 @@ function fillForm(
     type: "earn" | "investiments" | "lost";
     title: string;
     value: string;
+    months: string;
     tag: string;
     rate: string;
   }>,
@@ -40,6 +41,7 @@ function fillForm(
     if (values.type) result.current.handleChangeType(values.type);
     if (values.title !== undefined) result.current.setTitle(values.title);
     if (values.value !== undefined) result.current.setValue(values.value);
+    if (values.months !== undefined) result.current.setMonths(values.months);
     if (values.tag !== undefined) result.current.setSelectedTag(values.tag);
     if (values.rate !== undefined) result.current.setRate(values.rate);
   });
@@ -169,6 +171,57 @@ describe("useNewReleaseViewModel", () => {
       value: 5000,
       tag: "Salário",
     });
+    expect(finance.addLost).not.toHaveBeenCalled();
+  });
+
+  it("repete o mesmo lançamento nos meses selecionados", async () => {
+    const { result } = renderHook(() => useNewReleaseViewModel());
+    fillForm(result, {
+      title: "Salário",
+      value: "5000",
+      tag: "Trabalho",
+      months: "3",
+    });
+
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(finance.addLost).toHaveBeenNthCalledWith(1, {
+      title: "Salário",
+      value: 5000,
+      tag: "Trabalho",
+    });
+    expect(finance.addLost).toHaveBeenNthCalledWith(2, {
+      title: "Salário",
+      value: 5000,
+      tag: "Trabalho",
+    }, 1);
+    expect(finance.addLost).toHaveBeenNthCalledWith(3, {
+      title: "Salário",
+      value: 5000,
+      tag: "Trabalho",
+    }, 2);
+    expect(result.current.months).toBe("1");
+  });
+
+  it("exige quantidade inteira de meses entre 1 e 120", async () => {
+    const { result } = renderHook(() => useNewReleaseViewModel());
+    fillForm(result, {
+      title: "Mercado",
+      value: "50",
+      tag: "Casa",
+      months: "1,5",
+    });
+
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(alertSpy).toHaveBeenCalledWith(
+      "Atenção",
+      "Informe uma quantidade de meses entre 1 e 120.",
+    );
     expect(finance.addLost).not.toHaveBeenCalled();
   });
 

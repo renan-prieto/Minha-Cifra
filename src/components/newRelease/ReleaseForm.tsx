@@ -1,4 +1,3 @@
-import React from "react";
 import { Text, TextInput, TouchableOpacity, View } from "react-native";
 
 import { getNewReleaseStyles } from "@/src/components/styles/stylesNewRelease";
@@ -9,10 +8,12 @@ type ReleaseFormProps = {
   type: ReleaseType;
   title: string;
   value: string;
+  months: string;
   selectedTag: string;
   currentTags: string[];
   onChangeTitle: (value: string) => void;
   onChangeValue: (value: string) => void;
+  onChangeMonths: (value: string) => void;
   rate: string;
   onChangeRate: (value: string) => void;
   onSelectTag: (tag: string) => void;
@@ -25,10 +26,12 @@ export default function ReleaseForm({
   type,
   title,
   value,
+  months,
   selectedTag,
   currentTags,
   onChangeTitle,
   onChangeValue,
+  onChangeMonths,
   onSelectTag,
   onOpenAddTag,
   onSave,
@@ -56,6 +59,17 @@ export default function ReleaseForm({
         keyboardType="numeric"
         value={value}
         onChangeText={onChangeValue}
+      />
+
+      <Text style={styles.label}>Quantidade de meses</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="1"
+        placeholderTextColor={isDark ? "#888" : "#999"}
+        keyboardType="number-pad"
+        maxLength={3}
+        value={months}
+        onChangeText={onChangeMonths}
       />
 
       {type === "investiments" && (
