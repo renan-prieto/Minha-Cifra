@@ -247,6 +247,43 @@ export async function insertFinanceTag(
   await getOrCreateTag(db, userId, tagName, type, new Date().toISOString());
 }
 
+export async function updateFinanceItem(
+  db: SQLiteDatabase,
+  userId: string,
+  type: FinanceType,
+  itemId: string,
+  nextValue: number,
+) {
+  if (type === "earn") {
+    await db.runAsync(
+      "UPDATE renda SET renda_valor = ? WHERE renda_id = ? AND user_id = ?",
+      nextValue,
+      Number(itemId),
+      userId,
+    );
+  } else if (type === "lost") {
+    await db.runAsync(
+      "UPDATE gastos SET gasto_valor = ? WHERE gasto_id = ? AND user_id = ?",
+      nextValue,
+      Number(itemId),
+      userId,
+    );
+  } else {
+    await db.runAsync(
+      `
+        UPDATE investimentos
+        SET investimento_valor_gasto = ?,
+            investimento_valor_ganho = ? * (investimento_rate / 100.0)
+        WHERE investimento_id = ? AND user_id = ?
+      `,
+      nextValue,
+      nextValue,
+      Number(itemId),
+      userId,
+    );
+  }
+}
+
 export async function updateFinanceTag(
   db: SQLiteDatabase,
   userId: string,

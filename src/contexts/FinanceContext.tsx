@@ -24,6 +24,7 @@ import {
     getFinanceTags,
     insertFinanceItem,
     insertFinanceTag,
+    updateFinanceItem,
     updateFinanceTag,
 } from "@/src/repositories/financeRepository";
 
@@ -70,6 +71,11 @@ interface FinanceContextData {
     nextName: string,
   ) => Promise<void>;
   deleteTag: (type: FinanceType, tagName: string) => Promise<void>;
+  updateItem: (
+    type: FinanceType,
+    itemId: string,
+    nextValue: number,
+  ) => Promise<void>;
 
   addEarn: (item: NewItemFinance, monthOffset?: number) => Promise<void>;
   addInvestments: (item: NewItemFinance, monthOffset?: number) => Promise<void>;
@@ -341,6 +347,33 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     }
   }, [db, userId]);
 
+  const updateItem = useCallback(async (
+    type: FinanceType,
+    itemId: string,
+    nextValue: number,
+  ) => {
+    if (!userId || !Number.isFinite(nextValue) || nextValue < 0) return;
+
+    await updateFinanceItem(db, userId, type, itemId, nextValue);
+
+    const updateList = (items: ItemFinance[]) =>
+      items.map((item) => {
+        if (item.id !== itemId) return item;
+        if (type === "investment") {
+          return {
+            ...item,
+            value: nextValue,
+            gain: nextValue * ((item.rate ?? 0) / 100),
+          };
+        }
+        return { ...item, value: nextValue };
+      });
+
+    if (type === "earn") setItemsEarn(updateList);
+    if (type === "investment") setItemsInvestments(updateList);
+    if (type === "lost") setItemsLost(updateList);
+  }, [db, userId]);
+
   const isCurrentPeriod = useCallback(
     (item: ItemFinance) =>
       item.year === currentPeriod.year &&
@@ -401,6 +434,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     addTagLost,
     renameTag,
     deleteTag,
+    updateItem,
     addEarn,
     addInvestments,
     addLost,
@@ -423,6 +457,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     addTagLost,
     renameTag,
     deleteTag,
+    updateItem,
     addEarn,
     addInvestments,
     addLost,

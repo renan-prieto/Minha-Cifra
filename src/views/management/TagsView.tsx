@@ -32,6 +32,14 @@ export default function TagsView() {
     openDelete,
     handleRename,
     handleDelete,
+    valueTag,
+    valueItems,
+    valueInputs,
+    openValues,
+    closeValues,
+    setValueInput,
+    handleSaveValues,
+    handleSaveValue,
   } = useTagsViewModel();
 
   return (
@@ -153,6 +161,13 @@ export default function TagsView() {
                     </View>
                     <View style={styles.rowActions}>
                       <Pressable
+                        accessibilityLabel={`Alterar valores mensais de ${tag}`}
+                        onPress={() => openValues(selectedCategory.type, tag)}
+                        hitSlop={8}
+                      >
+                        <Feather name="dollar-sign" size={18} color="#ffffff" />
+                      </Pressable>
+                      <Pressable
                         onPress={() => openEdit(selectedCategory.type, tag)}
                         hitSlop={8}
                       >
@@ -179,6 +194,104 @@ export default function TagsView() {
                   ]}
                 >
                   Esta categoria ainda não tem tags.
+                </Text>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={valueTag !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={closeValues}
+      >
+        <View style={styles.overlay}>
+          <View
+            style={[
+              styles.modal,
+              styles.valuesModal,
+              { backgroundColor: isDark ? "#1E1E1E" : "#FFFFFF" },
+            ]}
+          >
+            <View style={styles.modalHeader}>
+              <View>
+                <Text
+                  style={[
+                    styles.modalTitle,
+                    { color: isDark ? "#FFFFFF" : "#000000" },
+                  ]}
+                >
+                  Valores: {valueTag?.name}
+                </Text>
+                <Text
+                  style={[
+                    styles.modalSubtitle,
+                    { color: isDark ? "#CCCCCC" : "#555555" },
+                  ]}
+                >
+                  Altere cada mês separadamente.
+                </Text>
+              </View>
+              <Pressable onPress={closeValues} hitSlop={10}>
+                <Feather
+                  name="x"
+                  size={24}
+                  color={isDark ? "#CCCCCC" : "#555555"}
+                />
+              </Pressable>
+            </View>
+
+            <ScrollView contentContainerStyle={styles.valuesList}>
+              {valueItems.length ? (
+                valueItems.map((item) => (
+                  <View
+                    key={item.id}
+                    style={[
+                      styles.monthRow,
+                      { borderColor: isDark ? "#555555" : "#CCCCCC" },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.monthLabel,
+                        { color: isDark ? "#FFFFFF" : "#000000" },
+                      ]}
+                    >
+                      {item.month} {item.year}
+                    </Text>
+                    <View style={styles.monthInputRow}>
+                      <TextInput
+                        value={valueInputs[item.id] ?? ""}
+                        onChangeText={(value) => setValueInput(item.id, value)}
+                        keyboardType="decimal-pad"
+                        style={[
+                          styles.monthInput,
+                          {
+                            color: isDark ? "#FFFFFF" : "#000000",
+                            borderColor: isDark ? "#555555" : "#CCCCCC",
+                          },
+                        ]}
+                      />
+                      <Pressable
+                        accessibilityLabel={`Salvar valor de ${item.month} ${item.year}`}
+                        style={styles.monthSaveButton}
+                        onPress={() => handleSaveValue(item)}
+                      >
+                        <Feather name="check" size={20} color="#FFFFFF" />
+                      </Pressable>
+                    </View>
+                  </View>
+                ))
+              ) : (
+                <Text
+                  style={[
+                    styles.emptyModalText,
+                    { color: isDark ? "#CCCCCC" : "#555555" },
+                  ]}
+                >
+                  Nenhum lançamento vinculado a esta tag.
                 </Text>
               )}
             </ScrollView>
