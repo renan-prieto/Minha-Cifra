@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useUser } from "@/src/contexts/UserContext";
 import type { ChatUiMessage } from "@/src/models/Chat";
@@ -10,6 +11,17 @@ export const CHAT_SUGGESTIONS = [
   "O que é uma reserva de emergência?",
 ];
 
+const isChatUiMessage = (value: unknown): value is ChatUiMessage => {
+  if (!value || typeof value !== "object") return false;
+
+  const message = value as ChatUiMessage;
+  return (
+    Number.isFinite(message.id) &&
+    (message.role === "assistant" || message.role === "user") &&
+    typeof message.text === "string"
+  );
+};
+
 /**
  * ViewModel do assistente financeiro.
  * Gerencia o histórico da conversa, o envio de mensagens e o cancelamento
@@ -18,15 +30,79 @@ export const CHAT_SUGGESTIONS = [
 export function useChatViewModel() {
   const { user } = useUser();
   const isGuest = Boolean(user?.isGuest);
+  const storageIdentity = isGuest
+    ? "guest"
+    : user?.id ?? user?.email ?? "anonymous";
+  const storageKey = `@minhacifra/chat/${storageIdentity}`;
   const nextMessageId = useRef(1);
   const conversationId = useRef(0);
+  const messagesRef = useRef<ChatUiMessage[]>([]);
+  const hydratedStorageKeyRef = useRef<string | null>(null);
+  const hydrationRef = useRef<Promise<void>>(Promise.resolve());
 
   const [messages, setMessages] = useState<ChatUiMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [isResponding, setIsResponding] = useState(false);
+  const [hydratedStorageKey, setHydratedStorageKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    hydratedStorageKeyRef.current = null;
+    messagesRef.current = [];
+
+    hydrationRef.current = (async () => {
+      try {
+        const storedMessages = await AsyncStorage.getItem(storageKey);
+        if (!active) return;
+
+        const parsedMessages: unknown = storedMessages
+          ? JSON.parse(storedMessages)
+          : [];
+        const restoredMessages = Array.isArray(parsedMessages)
+          ? parsedMessages.filter(isChatUiMessage)
+          : [];
+
+        messagesRef.current = restoredMessages;
+        nextMessageId.current =
+          restoredMessages.reduce(
+            (highestId, message) => Math.max(highestId, message.id),
+            0,
+          ) + 1;
+        setMessages(restoredMessages);
+      } catch {
+        if (active) {
+          messagesRef.current = [];
+          setMessages([]);
+        }
+      } finally {
+        if (active) {
+          hydratedStorageKeyRef.current = storageKey;
+          setHydratedStorageKey(storageKey);
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (
+      hydratedStorageKey !== storageKey ||
+      hydratedStorageKeyRef.current !== storageKey
+    ) {
+      return;
+    }
+
+    void AsyncStorage.setItem(storageKey, JSON.stringify(messages)).catch(
+      () => undefined,
+    );
+  }, [hydratedStorageKey, messages, storageKey]);
 
   const startNewConversation = useCallback(() => {
     conversationId.current += 1;
+    messagesRef.current = [];
     setMessages([]);
     setDraft("");
     setIsResponding(false);
@@ -38,32 +114,39 @@ export function useChatViewModel() {
 
       if (!trimmedText || isResponding) return;
 
+      const activeConversationId = conversationId.current;
+      setIsResponding(true);
+      await hydrationRef.current;
+      if (activeConversationId !== conversationId.current) return;
+
       const userMessage: ChatUiMessage = {
         id: nextMessageId.current++,
         text: trimmedText,
         role: "user",
       };
 
-      setMessages((currentMessages) => [...currentMessages, userMessage]);
+      const updatedMessages = [...messagesRef.current, userMessage];
+      messagesRef.current = updatedMessages;
+      setMessages(updatedMessages);
       setDraft("");
-      setIsResponding(true);
-      const activeConversationId = conversationId.current;
 
       try {
-        const reply = await sendChatMessage([...messages, userMessage], {
+        const reply = await sendChatMessage(updatedMessages, {
           guest: isGuest,
         });
         if (activeConversationId !== conversationId.current) return;
 
-        setMessages((currentMessages) => [
-          ...currentMessages,
+        const messagesWithReply = [
+          ...messagesRef.current,
           { id: nextMessageId.current++, text: reply, role: "assistant" },
-        ]);
+        ] as ChatUiMessage[];
+        messagesRef.current = messagesWithReply;
+        setMessages(messagesWithReply);
       } catch (error) {
         if (activeConversationId !== conversationId.current) return;
 
-        setMessages((currentMessages) => [
-          ...currentMessages,
+        const messagesWithError = [
+          ...messagesRef.current,
           {
             id: nextMessageId.current++,
             text:
@@ -72,18 +155,20 @@ export function useChatViewModel() {
                 : "Não foi possível obter uma resposta agora.",
             role: "assistant",
           },
-        ]);
+        ] as ChatUiMessage[];
+        messagesRef.current = messagesWithError;
+        setMessages(messagesWithError);
       } finally {
         if (activeConversationId === conversationId.current) {
           setIsResponding(false);
         }
       }
     },
-    [draft, isGuest, isResponding, messages],
+    [draft, isGuest, isResponding],
   );
 
   return {
-    messages,
+    messages: hydratedStorageKey === storageKey ? messages : [],
     draft,
     setDraft,
     isResponding,

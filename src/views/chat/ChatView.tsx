@@ -1,22 +1,22 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
 import type { ScrollViewInstance } from "react-native";
+import {
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
 import Markdown from "react-native-markdown-display";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
-  getChatMarkdownStyles,
-  getChatStyles,
+    getChatMarkdownStyles,
+    getChatStyles,
 } from "@/src/components/styles/stylesChat";
 import { useTheme } from "@/src/contexts/ThemeContext";
 import { useChatViewModel } from "@/src/viewmodels/useChatViewModel";
@@ -72,11 +72,11 @@ export default function ChatView() {
           </View>
 
           <TouchableOpacity
-            accessibilityLabel="Nova conversa"
+            accessibilityLabel="Limpar conversa"
             onPress={startNewConversation}
             style={styles.headerIconButton}
           >
-            <Feather name="edit-3" size={18} color={styles.iconColor.color} />
+            <Feather name="trash-2" size={18} color={styles.iconColor.color} />
           </TouchableOpacity>
         </View>
 

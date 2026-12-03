@@ -1,10 +1,11 @@
-import { act, renderHook } from "@testing-library/react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { useUser } from "@/src/contexts/UserContext";
 import { sendChatMessage } from "@/src/repositories/chatRepository";
 import {
-  CHAT_SUGGESTIONS,
-  useChatViewModel,
+    CHAT_SUGGESTIONS,
+    useChatViewModel,
 } from "@/src/viewmodels/useChatViewModel";
 
 jest.mock("@/src/contexts/UserContext", () => ({
@@ -13,6 +14,11 @@ jest.mock("@/src/contexts/UserContext", () => ({
 
 jest.mock("@/src/repositories/chatRepository", () => ({
   sendChatMessage: jest.fn(),
+}));
+
+jest.mock("@react-native-async-storage/async-storage", () => ({
+  getItem: jest.fn(),
+  setItem: jest.fn(),
 }));
 
 function deferred<T>() {
@@ -30,15 +36,38 @@ describe("useChatViewModel", () => {
     jest.clearAllMocks();
     (useUser as jest.Mock).mockReturnValue({ user: { id: "1", email: "x@y.com" } });
     (sendChatMessage as jest.Mock).mockResolvedValue("Resposta do assistente");
+    (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
+    (AsyncStorage.setItem as jest.Mock).mockResolvedValue(undefined);
   });
 
-  it("expõe as sugestões de perguntas", () => {
+  it("expõe as sugestões de perguntas", async () => {
     const { result } = renderHook(() => useChatViewModel());
+
+    await waitFor(() => expect(AsyncStorage.setItem).toHaveBeenCalled());
 
     expect(result.current.suggestions).toBe(CHAT_SUGGESTIONS);
     expect(result.current.messages).toEqual([]);
     expect(result.current.draft).toBe("");
     expect(result.current.isResponding).toBe(false);
+  });
+
+  it("restaura a conversa salva para o usuário", async () => {
+    const savedMessages = [
+      { id: 4, role: "user", text: "Pergunta salva" },
+      { id: 5, role: "assistant", text: "Resposta salva" },
+    ];
+    (AsyncStorage.getItem as jest.Mock).mockResolvedValue(
+      JSON.stringify(savedMessages),
+    );
+
+    const { result } = renderHook(() => useChatViewModel());
+
+    await waitFor(() =>
+      expect(result.current.messages).toEqual(savedMessages),
+    );
+
+    expect(AsyncStorage.getItem).toHaveBeenCalledWith("@minhacifra/chat/1");
+    expect(result.current.messages).toEqual(savedMessages);
   });
 
   it("ignora mensagens vazias", async () => {
@@ -146,6 +175,10 @@ describe("useChatViewModel", () => {
     expect(result.current.messages).toEqual([]);
     expect(result.current.draft).toBe("");
     expect(result.current.isResponding).toBe(false);
+    expect(AsyncStorage.setItem).toHaveBeenLastCalledWith(
+      "@minhacifra/chat/1",
+      "[]",
+    );
   });
 
   it("ignora a resposta de uma conversa abandonada", async () => {
